@@ -100,8 +100,9 @@ Purchases are optional and limited by your Echo balance.
 
 WASD / arrow keys   Move during either turn
 X / Shift           Dash through danger (brief invulnerability)
-Z / J or 1          Attack (three-shot strike; spends 8 resonance)
-Tab                 Cycle attack target (boss by default; minions optional)
+Z / J or 1          Attack (choose a target when minions are present)
+1–8 / 9             Pick a listed minion / attack the boss in target selection
+Tab                 Cycle the HUD target (also shown as AIM)
 2                   Act (choose Listen, Ground, or Boundary)
 3                   Use one warm-stone charge (restore up to 38 HP)
 4                   Mercy (requires 100 resonance, Level 2, and boss Phase 2+)
@@ -112,8 +113,11 @@ M                   Mute / unmute synthesized music and sound cues
 
 In touch mode, drag the virtual joystick to move or pick the larger arrow pad
 in Settings. Hold DASH while moving to dodge, and tap the Attack, Act, Item, or
-Mercy buttons. Act buttons switch to Listen, Ground, Boundary, and Back while
-choosing an Act.
+Mercy buttons. When minions are alive, Attack opens a target list with each
+minion's name and current HP, plus choices for the boss or cancel. Tap a target
+to send all three homing shots at it; minions can be defeated and removed from
+the fight. The touch target list also has labeled buttons for screen readers.
+Act buttons switch to Listen, Ground, Boundary, and Back while choosing an Act.
 
 Each committed non-Mercy command begins the boss's attack turn;
 Mercy ends the campaign when available. Dodge with movement and dash during the
@@ -179,8 +183,14 @@ to switch. New attacks have visible trajectories, countdown rings, or safe-gap
 warnings before their dangerous follow-up; shapes and art are original. After
 each turn, incoming shots clear and commands unlock again.
 
-Attack targets the Hollow Listener by default; use Tab or click a minion to
-select it. Focus the boss at any time to finish the encounter.
+Attack opens a target picker whenever living minions are present. Each entry
+shows the minion's name, unique target number, and current health; select one to
+send the three homing shots directly at it. Defeated minions are removed, and
+the picker refreshes if a target disappears before selection. Choose ATTACK
+BOSS to focus the Hollow Listener, or press Escape / BACK to cancel. When no
+minions remain, Attack targets the boss immediately. Tab still cycles the AIM
+indicator as a quick preview, but attacking always uses the explicit picker
+when minions are alive.
 
 Listen clears hostile shots and adds 35 resonance. Ground restores up to 24 HP
 and adds 22 resonance. Boundary grants brief invulnerability and adds 16

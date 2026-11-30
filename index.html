@@ -57,6 +57,14 @@ kbd{display:inline-block;padding:3px 6px;border:1px solid #47415e;border-radius:
 .virtual-joystick.is-active .joystick-knob{box-shadow:0 0 26px rgba(131,234,212,.82)}
 body.touch-layout{display:block;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
 body.touch-layout .shell{margin:0 auto}
+.minion-targets{display:none}
+.minion-targets[hidden]{display:none!important}
+.minion-targets.mode-touch{display:block;margin-top:8px;padding:9px;border:1px solid rgba(187,157,255,.28);border-radius:10px;background:rgba(16,14,34,.96)}
+.minion-targets h2{margin:0 0 7px;color:#cfc0e7;font:10px "DM Mono",monospace}
+.minion-target-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:34vh;overflow-y:auto}
+.minion-target-grid button{min-height:44px;padding:6px 8px;border:1px solid rgba(187,157,255,.32);border-radius:7px;background:rgba(31,25,54,.92);color:#e8e0f5;text-align:left;font:10px "DM Mono",monospace;touch-action:manipulation}
+.minion-target-grid button:active{background:rgba(108,81,158,.8);border-color:#b99bff}
+.minion-target-grid button span{display:block;margin-top:3px;color:#aaa5c0;font:10px "Space Grotesk",system-ui,sans-serif}
 @media(max-width:680px),(pointer:coarse){
   body{display:block;min-height:100vh;min-height:100dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain}
   .shell{width:100%;padding:8px max(8px,env(safe-area-inset-left))}
@@ -103,6 +111,10 @@ body.touch-layout .shell{margin:0 auto}
     <button id="mobilePracticeAction" type="button">LEVEL SELECT / PRACTICE</button>
     <button id="mobileHelpAction" type="button">HELP FROM THE VOID</button>
   </div>
+  <section class="minion-targets" id="minionTargets" hidden aria-labelledby="minionTargetsTitle" aria-live="polite">
+    <h2 id="minionTargetsTitle">CHOOSE A MINION TO ATTACK</h2>
+    <div class="minion-target-grid" id="minionTargetGrid"></div>
+  </section>
   <div class="mobile-shop" id="mobileShop" hidden aria-label="Shop items">
     <div class="mobile-shop-grid" id="mobileShopGrid"></div>
     <button class="mobile-shop-begin" id="mobileShopBegin" type="button">BEGIN BATTLE</button>
@@ -142,6 +154,8 @@ body.touch-layout .shell{margin:0 auto}
   const mobilePracticeAction = document.getElementById("mobilePracticeAction");
   const mobileHelpAction = document.getElementById("mobileHelpAction");
   const touchControls = document.getElementById("touchControls");
+  const minionTargets = document.getElementById("minionTargets");
+  const minionTargetGrid = document.getElementById("minionTargetGrid");
   const mobileShop = document.getElementById("mobileShop");
   const mobileShopGrid = document.getElementById("mobileShopGrid");
   const mobileShopBegin = document.getElementById("mobileShopBegin");
@@ -227,6 +241,7 @@ body.touch-layout .shell{margin:0 auto}
     resonance:0, item:1, currency:40, weaponBonus:0, guard:0, graceBonus:0, shopOwned:{nightglass:false,starcleaver:false,heart:false,quickstep:false,guard:false,echoPearl:false,veilLining:false,orbitCasing:false,riftTalisman:false,duskCape:false,mendingDraught:false,fractureOil:false,stillwaterCore:false,riftWinder:false,starheart:false,emberCharm:false},
     medals:loadMedals(),drops:[],pendingDrop:null,pendingMedal:null,finalPatternBag:[],finalPatternCounts:{},finalPatternLast:"",finalPatternPending:"",finalPatternWarning:0,finalPatternThisTurn:0,
     submenu:"", commandCd:0, notice:"", noticeTime:0, ending:"fight", storyIndex:0,
+    targetUiSignature:"",
     stageWaves:Array(stageNames.length).fill(false), rainSecondTimer:0, nextEnemyId:1, lastCombatCue:-1, targetId:"boss", ruleHint:"", ruleColor:"#dfd2f3", ruleTime:0,
     pointer:{x:W*.5,y:H*.5,active:false},
     player:{x:W*.5,y:arena.y+arena.h-48,r:10,hp:100,maxHp:100,invuln:0,dash:0,dashCd:0,shotCd:0,aimX:0,aimY:-1,vx:0,vy:0},
@@ -356,6 +371,13 @@ body.touch-layout .shell{margin:0 auto}
       osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+duration+.01);
     }
   }
+  if(minionTargetGrid)minionTargetGrid.addEventListener("click",e=>{
+    const button=e.target.closest("button");if(!button)return;
+    soundUnlock();
+    if(button.dataset.cancelTarget){game.submenu="";notice("Choose your next move.",1.5)}
+    else if(button.dataset.targetId==="boss")chooseAttackTarget("boss");
+    else if(button.dataset.targetId)chooseAttackTarget(Number(button.dataset.targetId));
+  });
   function playCombatCue(name){
     if(game.elapsed-game.lastCombatCue<.12)return;
     game.lastCombatCue=game.elapsed;playCue(name);
@@ -627,6 +649,47 @@ body.touch-layout .shell{margin:0 auto}
     const enemy=game.enemies.find(item=>item.id===next);
     notice(`TARGET // ${enemy?enemyNames[enemy.type]||enemy.type.toUpperCase():bossName()}`,1.5);
   }
+  function performAttack(target){
+    if(game.commandCd>0){notice("Wait for the next opening.",1);return}
+    if(target!=="boss"&&!game.enemies.some(enemy=>enemy.id===target)){
+      if(!game.enemies.length){game.targetId="boss";performAttack("boss")}
+      else notice("That minion is no longer here. Choose another target.",1.5);
+      return;
+    }
+    game.targetId=target;game.submenu="";
+    const p=game.player,victim=target==="boss"?game.boss:game.enemies.find(enemy=>enemy.id===target);
+    const flight=Math.min(.55,Math.hypot(victim.x-p.x,victim.y-p.y)/640);
+    const tx=victim.x+(victim.vx||0)*flight,ty=victim.y+(victim.vy||0)*flight,base=Math.atan2(ty-p.y,tx-p.x);
+    p.aimX=Math.cos(base);p.aimY=Math.sin(base);
+    for(let i=-1;i<=1;i++){const a=base+i*.045;game.shots.push({x:p.x,y:p.y,vx:Math.cos(a)*640,vy:Math.sin(a)*640,speed:640,angle:a,homing:1.25,r:5,life:1.4,damage:18+game.weaponBonus,targetId:target})}
+    game.resonance=Math.max(0,game.resonance-8);game.score+=5;playCue("strike");beginBossTurn(target==="boss"?"ATTACK // your strike targets the Void.":"ATTACK // your strike targets the minion.");
+  }
+  function chooseAttackTarget(id){
+    if(game.screen!=="play"||game.turn!=="player"||game.submenu!=="target")return;
+    performAttack(id);
+  }
+  function targetPickerLayout(){
+    return{x:115,y:170,w:730,h:350,gridY:224,tileH:48,rowGap:8,colGap:12,colW:359,bossY:466,buttonH:34};
+  }
+  function drawTargetSelection(){
+    const layout=targetPickerLayout(),enemies=game.enemies;
+    ctx.fillStyle="rgba(5,4,13,.83)";ctx.fillRect(0,0,W,H);
+    rr(layout.x,layout.y,layout.w,layout.h,12,"rgba(17,13,31,.98)","rgba(197,168,255,.72)",1.4);
+    text("CHOOSE A MINION TO ATTACK",W/2,194,13,"#f0e8ff","center","DM Mono");
+    text("Each shot homes in on your choice. Its HP is shown below.",W/2,210,8,"#a99fba","center","DM Mono");
+    enemies.forEach((enemy,index)=>{
+      const col=index%2,row=Math.floor(index/2),x=layout.x+10+col*(layout.colW+layout.colGap),y=layout.gridY+row*(layout.tileH+layout.rowGap);
+      const spec=enemySpecs[enemy.type]||enemySpecs.shard,name=enemyNames[enemy.type]||enemy.type.toUpperCase();
+      rr(x,y,layout.colW,layout.tileH,6,"rgba(45,34,68,.9)",`${spec.bar}aa`,1);
+      text(`${index+1}. ${name}  //  #${enemy.id}`,x+12,y+15,9,spec.label,"left","DM Mono");
+      text(`HP ${Math.max(0,Math.ceil(enemy.hp))} / ${enemy.maxHp}  //  press ${index+1}`,x+12,y+34,8,"#b7aec7","left","DM Mono");
+    });
+    const bossX=layout.x+10,bossW=layout.colW,bossChoiceX=layout.x+10+layout.colW+layout.colGap;
+    rr(bossX,layout.bossY,bossW,layout.buttonH,6,"rgba(110,77,145,.32)","rgba(197,168,255,.55)");
+    text("ATTACK BOSS  //  9",bossX+bossW/2,layout.bossY+layout.buttonH/2,9,"#e8dcff","center","DM Mono");
+    rr(bossChoiceX,layout.bossY,bossW,layout.buttonH,6,"rgba(255,255,255,.025)","rgba(186,163,225,.28)");
+    text("BACK // CANCEL  //  ESC",bossChoiceX+bossW/2,layout.bossY+layout.buttonH/2,9,"#c7c0d7","center","DM Mono");
+  }
   function finishGame(ending){
     if(game.practiceMode){game.screen="practiceResult";game.ending=ending;game.bullets=[];game.shots=[];game.beams=[];game.mines=[];game.laneWall=null;game.arenaSqueeze=null;game.comboTimer=0;return}
     if(game.helpMode){game.screen=ending==="help-win"?"helpWin":"helpOver";game.ending=ending;game.bullets=[];game.shots=[];game.beams=[];game.mines=[];game.laneWall=null;game.arenaSqueeze=null;game.comboTimer=0;game.helpCutscene=0;return}
@@ -665,6 +728,11 @@ body.touch-layout .shell{margin:0 auto}
   function chooseCommand(index){
     if(game.screen!=="play")return;
     if(game.turn!=="player"){notice("Wait for the Void to finish its turn.",1);return}
+    if(game.submenu==="target"){
+      if(index===3){game.submenu="";notice("Choose your next move.",1.5);return}
+      const enemy=game.enemies[index];if(enemy)chooseAttackTarget(enemy.id);
+      return;
+    }
     if(game.submenu==="act"){
       if(index===3){game.submenu="";notice("Choose your next move.",1.5);return}
       if(index<0||index>2)return;
@@ -685,11 +753,8 @@ body.touch-layout .shell{margin:0 auto}
     if(index===1){game.submenu="act";notice("ACT // choose how you meet the void.");return}
     if(index===0){
       if(game.commandCd>0){notice("Wait for the next opening.",1);return}
-      const p=game.player,target=combatTarget(),flight=Math.min(.55,Math.hypot(target.x-p.x,target.y-p.y)/640);
-      const tx=target.x+(target.vx||0)*flight,ty=target.y+(target.vy||0)*flight,base=Math.atan2(ty-p.y,tx-p.x);
-      p.aimX=Math.cos(base);p.aimY=Math.sin(base);
-      for(let i=-1;i<=1;i++){const a=base+i*.045;game.shots.push({x:p.x,y:p.y,vx:Math.cos(a)*640,vy:Math.sin(a)*640,speed:640,angle:a,homing:1.25,r:5,life:1.4,damage:18+game.weaponBonus,targetId:target.id||"boss"})}
-      game.resonance=Math.max(0,game.resonance-8);game.score+=5;playCue("strike");beginBossTurn("ATTACK // your strike lands as the Void winds up.");return;
+      if(game.enemies.length){game.submenu="target";notice("ATTACK // choose a living minion or the boss.",2);return}
+      performAttack("boss");return;
     }
     if(index===2){
       if(game.commandCd>0){notice("Wait for the next opening.",1);return}
@@ -1761,12 +1826,12 @@ body.touch-layout .shell{margin:0 auto}
     ctx.restore();
   }
   function drawCommands(){
-    const labels=game.submenu==="act"?["LISTEN  +35","GROUND  +22 HP","BOUNDARY  +16","BACK"]:["ATTACK","ACT","ITEM  ×"+game.item,game.helpMode?"NO MERCY":"MERCY"];
+    const labels=game.submenu==="act"?["LISTEN  +35","GROUND  +22 HP","BOUNDARY  +16","BACK"]:game.submenu==="target"?[0,1,2].map(index=>{const enemy=game.enemies[index];return enemy?`TARGET ${index+1} ${enemyNames[enemy.type]||enemy.type.toUpperCase()}`:`TARGET ${index+1}`} ).concat(["BACK"]):["ATTACK","ACT","ITEM  ×"+game.item,game.helpMode?"NO MERCY":"MERCY"];
     const x0=arena.x,y=553,h=39,gap=8,w=(arena.w-gap*3)/4;
     const status=game.turn==="player"?(game.noticeTime>0?game.notice:"YOUR TURN // choose one command."):(game.turnMode==="warning"?`WIND-UP ${Math.max(0,game.warningTimer).toFixed(1)}s // move from the marker.`:`DODGE ${Math.ceil(game.turnTimer)}s // attacks resolving.`);
     text(status,W/2,546,9,game.turn==="player"?"#d3c4e8":"#ffd09d","center","DM Mono");
     for(let i=0;i<4;i++){
-      const x=x0+i*(w+gap),ready=game.turn==="player"&&(game.submenu==="act"||i!==3&&!game.helpMode||(game.resonance>=100&&game.level>=1&&game.phase>=1&&!game.helpMode));
+      const x=x0+i*(w+gap),ready=game.turn==="player"&&(game.submenu==="act"||game.submenu==="target"||i!==3&&!game.helpMode||(game.resonance>=100&&game.level>=1&&game.phase>=1&&!game.helpMode));
       const fill=!ready?"rgba(255,255,255,.012)":i===0?"rgba(142,110,197,.16)":"rgba(255,255,255,.025)";
       const stroke=!ready?"rgba(151,139,169,.16)":i===0?"rgba(188,152,255,.48)":"rgba(186,163,225,.28)";
       rr(x,y,w,h,6,fill,stroke,1);
@@ -1936,8 +2001,26 @@ body.touch-layout .shell{margin:0 auto}
       if(!mobileShop.hidden)renderMobileShop();
     }
     const commands=touchControls.querySelectorAll(".touch-command");
-    const choices=game.submenu==="act"?[["LISTEN","listen"],["GROUND","ground"],["BOUNDARY","boundary"],["BACK","back"]]:[["ATTACK","attack"],["ACT","act"],["ITEM","item"],["MERCY","mercy"]];
-    for(let i=0;i<commands.length;i++){commands[i].textContent=choices[i][0];commands[i].dataset.action=choices[i][1]}
+    const choices=game.submenu==="act"?[["LISTEN","listen"],["GROUND","ground"],["BOUNDARY","boundary"],["BACK","back"]]:game.submenu==="target"?[0,1,2].map(index=>{const enemy=game.enemies[index];return[enemy?`${index+1} ${enemyNames[enemy.type]||enemy.type.toUpperCase()}`:`TARGET ${index+1}`,`target${index}`]}).concat([["BACK","back"]]):[["ATTACK","attack"],["ACT","act"],["ITEM","item"],["MERCY","mercy"]];
+    for(let i=0;i<commands.length;i++){commands[i].textContent=choices[i][0];commands[i].dataset.action=choices[i][1];commands[i].disabled=game.submenu==="target"&&i<3&&!game.enemies[i]}
+    if(minionTargets){
+      minionTargets.classList.toggle("mode-touch",touch);
+      minionTargets.hidden=!touch||game.screen!=="play"||game.submenu!=="target";
+      if(!minionTargets.hidden){
+        const signature=game.enemies.map(enemy=>`${enemy.id}:${enemy.type}:${enemy.hp}`).join("|");
+        if(signature!==game.targetUiSignature){
+          game.targetUiSignature=signature;minionTargetGrid.replaceChildren();
+          game.enemies.forEach((enemy,index)=>{
+            const button=document.createElement("button"),name=enemyNames[enemy.type]||enemy.type.toUpperCase(),health=document.createElement("span");
+            button.type="button";button.dataset.targetId=String(enemy.id);button.setAttribute("aria-label",`Attack ${name}, target ${index+1}, ${Math.max(0,Math.ceil(enemy.hp))} of ${enemy.maxHp} health`);
+            button.append(document.createTextNode(`${index+1}. ${name} #${enemy.id}`));health.textContent=`HP ${Math.max(0,Math.ceil(enemy.hp))} / ${enemy.maxHp}`;button.append(health);minionTargetGrid.append(button);
+          });
+          const bossButton=document.createElement("button"),bossHealth=document.createElement("span");
+          bossButton.type="button";bossButton.dataset.targetId="boss";bossButton.setAttribute("aria-label",`Attack boss ${bossName()}`);bossButton.append(document.createTextNode(`ATTACK BOSS // ${bossName()}`));bossHealth.textContent="Choose the boss instead";bossButton.append(bossHealth);minionTargetGrid.append(bossButton);
+          const cancelButton=document.createElement("button");cancelButton.type="button";cancelButton.dataset.cancelTarget="true";cancelButton.textContent="BACK // CANCEL";minionTargetGrid.append(cancelButton);
+        }
+      }else game.targetUiSignature="";
+    }
   }
   function draw(){
     syncTouchControls();
@@ -1952,7 +2035,7 @@ body.touch-layout .shell{margin:0 auto}
     else {
       drawHUD();drawArena();drawBoss();drawEnemies();drawTelegraph();drawBeams();
       if(game.screen==="play"||game.screen==="pause"||game.screen==="win"||game.screen==="over"){drawProjectiles();drawPlayer()}
-      if(game.screen==="play"){drawBanner();drawCommands()}
+      if(game.screen==="play"){drawBanner();drawCommands();if(game.submenu==="target")drawTargetSelection()}
       if(game.screen==="pause")drawOverlay("TAKE A BREATH","THE QUIET IS STILL HERE","BACK TO IT","P / ESC TO RESUME");
       if(game.screen==="win")drawOverlay(game.ending==="mercy"?"LET IT GO QUIETLY":"YOU FOUND THE OPENING",game.ending==="mercy"?"You made room for both of you.":"THE VOID DOESN'T HAVE TO BE EMPTY.","PLAY AGAIN",game.ending==="mercy"?"LISTENING WAS ENOUGH.":"A LITTLE SPACE IS STILL SPACE");
       if(game.screen==="over")drawOverlay("YOU FELL OUT OF THE VOID","GAME OVER // YOUR ANCHOR FADED.","TRY AGAIN","THE VOID CAN BE FACED AGAIN.");
@@ -2009,9 +2092,26 @@ body.touch-layout .shell{margin:0 auto}
       }
       return;
     }
+    if(game.screen==="play"&&game.submenu==="target"){
+      const layout=targetPickerLayout();
+      if(pos.y>=layout.gridY&&pos.y<layout.gridY+4*(layout.tileH+layout.rowGap)){
+        const left=layout.x+10,right=left+layout.colW*2+layout.colGap,second=left+layout.colW+layout.colGap;
+        const col=pos.x>=left&&pos.x<=left+layout.colW?0:pos.x>=second&&pos.x<=right?1:-1;
+        const row=Math.floor((pos.y-layout.gridY)/(layout.tileH+layout.rowGap));
+        const within=col>=0&&pos.y-(layout.gridY+row*(layout.tileH+layout.rowGap))<=layout.tileH;
+        const index=row*2+col,enemy=within?game.enemies[index]:null;
+        if(enemy){chooseAttackTarget(enemy.id);return}
+      }
+      if(pos.y>=layout.bossY&&pos.y<=layout.bossY+layout.buttonH){
+        if(pos.x<layout.x+10+layout.colW)chooseAttackTarget("boss");
+        else if(pos.x<layout.x+10+layout.colW*2+layout.colGap){game.submenu="";notice("Choose your next move.",1.5)}
+        return;
+      }
+      return;
+    }
     if(game.screen==="pause"){game.screen="play";return}
     if(game.screen==="over"||game.screen==="win"){reset();return}
-    if(game.screen==="play"&&game.enemies.length){
+    if(game.screen==="play"&&game.submenu!=="target"&&game.enemies.length){
       const enemy=game.enemies.find(item=>Math.hypot(pos.x-item.x,pos.y-item.y)<28);
       if(enemy){if(game.turn==="player"){game.targetId=enemy.id;notice(`TARGET // ${enemyNames[enemy.type]||enemy.type.toUpperCase()}`,1.5)}return}
     }
@@ -2068,10 +2168,14 @@ body.touch-layout .shell{margin:0 auto}
       if(k==="i"){buyShopItem(16);return}
       if(k==="enter"||k===" "){startBattle();return}
     }
+    if(game.screen==="play"&&game.submenu==="target"){
+      if(k>="1"&&k<="8"){const enemy=game.enemies[Number(k)-1];if(enemy)chooseAttackTarget(enemy.id);return}
+      if(k==="9"){chooseAttackTarget("boss");return}
+    }
     if(k>="1"&&k<="4"&&game.screen==="play"){chooseCommand(Number(k)-1);return}
     if((k==="z"||k==="j")&&game.screen==="play"){chooseCommand(0);return}
     if(k==="tab"&&game.screen==="play"){cycleTarget();return}
-    if(k==="escape"&&game.screen==="play"&&game.submenu==="act"){game.submenu="";notice("Choose your next move.",1.5);return}
+    if(k==="escape"&&game.screen==="play"&&(game.submenu==="act"||game.submenu==="target")){game.submenu="";notice("Choose your next move.",1.5);return}
     if((k==="p"||k==="escape")&&game.screen==="play"){game.screen="pause";return}
     if((k==="p"||k==="escape")&&game.screen==="pause"){game.screen="play";return}
     if((k==="enter"||k===" ")&&game.screen==="title"){begin();return}
@@ -2128,6 +2232,7 @@ body.touch-layout .shell{margin:0 auto}
         if(action==="mute")toggleMute();
         else if(action==="pause"&&game.screen==="play")game.screen="pause";
         else if(action==="pause"&&game.screen==="pause")game.screen="play";
+        else if(action.indexOf("target")===0)chooseAttackTarget(game.enemies[Number(action.slice(6))]&&game.enemies[Number(action.slice(6))].id);
         else chooseCommand({attack:0,act:1,item:2,mercy:3,listen:0,ground:1,boundary:2,back:3}[action]);
         if(control.setPointerCapture)control.setPointerCapture(e.pointerId);
       });
