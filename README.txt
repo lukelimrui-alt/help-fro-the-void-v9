@@ -31,12 +31,13 @@ The layout responds to narrow screens, and touch controls appear whenever touch
 mode is selected.
 
 Practice mode lets you preview and enter any of the 20 fights, including future
-stages and the final boss. Use PREVIOUS / NEXT or the left/right arrows (A/D)
-to preview a stage, then TRY STAGE or Enter to start. Escape or BACK TO TITLE
-returns to the title. On touch screens, use LEVEL SELECT / PRACTICE and TRY THIS
-STAGE. Practice victory, defeat, score, purchases, drops, medals, and stage
-hops never change campaign progress or rewards; the normal campaign always
-starts at Stage 1.
+stages and the final boss. Use the large PREVIOUS / NEXT buttons in the
+selector or the left/right arrows (A/D) to preview a stage; the center TRY
+STAGE button shows the selected stage and starts it. Escape or BACK TO TITLE
+returns to the title. The buttons are available on desktop and touch screens
+after choosing LEVEL SELECT / PRACTICE. Practice victory, defeat, score,
+purchases, drops, medals, and stage hops never change campaign progress or
+rewards; the normal campaign always starts at Stage 1.
 
 HELP FROM THE VOID // POSTGAME
 ------------------------------

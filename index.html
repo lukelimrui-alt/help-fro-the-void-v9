@@ -38,6 +38,12 @@ kbd{display:inline-block;padding:3px 6px;border:1px solid #47415e;border-radius:
 .mobile-menu{display:none}
 .mobile-menu.mode-touch{display:block}
 .mobile-menu[hidden]{display:none!important}
+.practice-controls{display:none}
+.practice-controls:not([hidden]){position:absolute;z-index:2;top:65%;left:10.83%;right:10.83%;height:18%;display:grid;grid-template-columns:1fr 1.56fr 1fr;grid-template-rows:1fr 1fr;column-gap:7.45%;row-gap:4%;padding:0}
+.practice-controls button{min-width:0;min-height:0;padding:3px;border:1px solid rgba(187,157,255,.5);border-radius:7px;background:rgba(20,16,38,.96);color:#e8e0f5;font:600 clamp(7px,1vw,11px) "DM Mono",monospace;touch-action:manipulation}
+.practice-controls button:hover,.practice-controls button:focus-visible{border-color:#b99bff;background:rgba(108,81,158,.45);outline:2px solid rgba(185,155,255,.5);outline-offset:1px}
+.practice-controls [data-practice-action="start"]{border-color:rgba(197,168,255,.72);background:rgba(75,54,112,.96)}
+.practice-controls [data-practice-action="back"]{grid-column:2;grid-row:2}
 .touch-controls[hidden]{display:none}
 .touch-controls button{min-height:44px;border:1px solid rgba(187,157,255,.32);border-radius:8px;background:rgba(31,25,54,.92);color:#e8e0f5;font:600 12px "DM Mono",monospace;touch-action:none;user-select:none;-webkit-user-select:none}
 .touch-controls button:active,.touch-controls button.pressed{background:rgba(108,81,158,.8);border-color:#b99bff}
@@ -76,6 +82,9 @@ body.touch-layout .shell{margin:0 auto}
   .touch-pad button{min-width:48px;min-height:48px;font-size:21px}
   .touch-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:center}
   .touch-actions button{font-size:10px}
+  .practice-controls:not([hidden]){top:56%;left:7%;right:7%;height:42%;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:6px}
+  .practice-controls [data-practice-action="back"]{grid-column:2;grid-row:2}
+  .practice-controls button{font-size:10px}
   .mobile-shop{display:block;margin-top:8px;padding:8px;border:1px solid rgba(187,157,255,.2);border-radius:10px;background:rgba(16,14,34,.88)}
   .mobile-shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:min(44vh,390px);overflow-y:auto;overscroll-behavior:contain}
   .mobile-shop-item{display:flex;min-height:60px;flex-direction:column;justify-content:center;gap:4px;padding:7px;border:1px solid rgba(187,157,255,.28);border-radius:8px;background:rgba(31,25,54,.92);color:#e8e0f5;text-align:left;touch-action:manipulation}
@@ -105,6 +114,12 @@ body.touch-layout .shell{margin:0 auto}
   </section>
   <section class="stage" aria-label="Game screen">
     <canvas id="game" width="960" height="600" tabindex="0" aria-label="The Void game canvas"></canvas>
+    <nav class="practice-controls" id="practiceControls" hidden aria-label="Practice stage selector">
+      <button type="button" data-practice-action="previous" aria-label="Preview previous stage">◀ PREVIOUS</button>
+      <button type="button" data-practice-action="start">TRY STAGE 01</button>
+      <button type="button" data-practice-action="next" aria-label="Preview next stage">NEXT ▶</button>
+      <button type="button" data-practice-action="back">BACK TO TITLE</button>
+    </nav>
   </section>
   <div class="mobile-menu" id="mobileMenu" hidden>
     <button id="mobileMenuAction" type="button">CONTINUE</button>
@@ -153,6 +168,7 @@ body.touch-layout .shell{margin:0 auto}
   const mobileMenuAction = document.getElementById("mobileMenuAction");
   const mobilePracticeAction = document.getElementById("mobilePracticeAction");
   const mobileHelpAction = document.getElementById("mobileHelpAction");
+  const practiceControls = document.getElementById("practiceControls");
   const touchControls = document.getElementById("touchControls");
   const minionTargets = document.getElementById("minionTargets");
   const minionTargetGrid = document.getElementById("minionTargetGrid");
@@ -408,8 +424,15 @@ body.touch-layout .shell{margin:0 auto}
     game.helpSnapshot=null;game.helpMode=false;game.helpCutscene=0;game.screen="title";game.bullets=[];game.shots=[];game.beams=[];game.mines=[];game.laneWall=null;game.arenaSqueeze=null;game.comboTimer=0;game.enemies=[];game.finalPatternPending="";game.helpPatternBag=[];
   }
   function openPracticeSelector(){game.practiceMode=false;game.screen="practiceSelect";game.practiceStage=clamp(game.practiceStage,0,stageNames.length-1);notice("PRACTICE MODE // campaign story and rewards stay untouched.",3)}
+  function movePracticeStage(delta){
+    if(game.screen!=="practiceSelect")return;
+    game.practiceStage=(game.practiceStage+delta+stageNames.length)%stageNames.length;
+    notice(`PREVIEW // ${levelLabel(game.practiceStage)} // ${stageNames[game.practiceStage]}`,1.5);
+  }
+  function closePracticeSelector(){game.practiceMode=false;game.screen="title"}
   function leavePractice(){game.practiceMode=false;game.screen="practiceSelect";game.turn="player";game.turnMode="command";game.bullets=[];game.shots=[];game.beams=[];game.mines=[];game.laneWall=null;game.arenaSqueeze=null;game.enemies=[];game.particles=[];game.comboTimer=0;game.rainSecondTimer=0;game.finalPatternBag=[];game.finalPatternPending="";game.practiceStage=game.level;notice("PRACTICE ONLY // no story, currency, medals, or campaign progress changed.",3)}
   function startPractice(){
+    game.practiceStage=clamp(Math.floor(game.practiceStage),0,stageNames.length-1);
     game.level=game.practiceStage;game.storyIndex=game.level;game.phase=0;game.practiceMode=true;game.stagePatternFired=false;
     game.screen="play";game.turn="player";game.turnMode="command";game.turnNo=0;game.turnTimer=0;game.warningTimer=0;game.phaseTime=0;game.spawnTime=.6;game.turnOpening=true;
     game.bullets=[];game.shots=[];game.beams=[];game.mines=[];game.laneWall=null;game.arenaSqueeze=null;game.comboTimer=0;game.comboRule="";game.rainSecondTimer=0;game.enemies=[];game.particles=[];game.stageWaves=Array(stageNames.length).fill(false);game.targetId="boss";game.resonance=0;game.item=3;game.finalPatternBag=[];game.finalPatternCounts={};game.finalPatternLast="";game.finalPatternPending="";game.finalPatternWarning=0;game.finalPatternThisTurn=0;game.score=0;game.submenu="";game.commandCd=0;
@@ -1917,10 +1940,6 @@ body.touch-layout .shell{margin:0 auto}
       text(`Randomized mix of all ${finalAttackCatalog.length} campaign and stage-signature patterns.`,W/2,278,10,"#c9bfd8","center","DM Mono");
       text("Practice victory, defeat, score, drops, medals, and stage hops do not affect campaign.",W/2,310,9,"#9990a8","center","DM Mono");
     }
-    wideButton("◀ PREVIOUS",104,390,180);
-    wideButton("TRY STAGE "+String(level+1).padStart(2,"0"),340,390,280,true);
-    wideButton("NEXT ▶",676,390,180);
-    button("BACK TO TITLE",456,false);
     text("← / → OR A / D TO PREVIEW // ENTER TO TRY // ESC TO RETURN",W/2,524,9,"#77718b","center","DM Mono");
     text("PRACTICE IS ISOLATED // THE CAMPAIGN ALWAYS STARTS AT STAGE 1",W/2,550,9,"#a99bbb","center","DM Mono");
   }
@@ -1990,15 +2009,20 @@ body.touch-layout .shell{margin:0 auto}
     if(virtualJoystick)virtualJoystick.hidden=!touch||game.touchControlStyle!=="joystick";
     if(touchPad)touchPad.hidden=!touch||game.touchControlStyle!=="arrows";
     if(mobileMenu){
-      const menuScreen=["title","story","win","over","practiceSelect","practiceResult","practiceOver","helpSelect","helpWin","helpOver"].includes(game.screen);
+      const menuScreen=["title","story","win","over","practiceResult","practiceOver","helpSelect","helpWin","helpOver"].includes(game.screen);
       mobileMenu.hidden=!touch||!menuScreen;
       if(mobileMenuAction)mobileMenuAction.textContent=game.screen==="title"?"START CAMPAIGN":game.screen==="story"?"CONTINUE":game.screen==="practiceSelect"?"TRY THIS STAGE":game.screen==="practiceResult"||game.screen==="practiceOver"?"BACK TO LEVEL SELECT":game.screen==="helpSelect"||game.screen==="helpWin"?"BACK TO TITLE":game.screen==="helpOver"?"RETRY POSTGAME":game.screen==="win"?"PLAY AGAIN":"RETRY";
     }
-    if(mobilePracticeAction){mobilePracticeAction.hidden=!touch||game.screen!=="title"&&game.screen!=="practiceSelect";mobilePracticeAction.textContent=game.screen==="practiceSelect"?"BACK TO TITLE":"LEVEL SELECT // PRACTICE"}
+    if(mobilePracticeAction){mobilePracticeAction.hidden=!touch||game.screen!=="title";mobilePracticeAction.textContent="LEVEL SELECT // PRACTICE"}
     if(mobileHelpAction){mobileHelpAction.hidden=!touch||game.screen!=="title"&&game.screen!=="helpSelect";mobileHelpAction.textContent=game.screen==="helpSelect"?(game.helpUnlocked?"BEGIN HELP FROM THE VOID":"LOCKED // FINAL BOSS FIRST"):(game.helpUnlocked?"HELP FROM THE VOID // UNLOCKED":"HELP FROM THE VOID // LOCKED");mobileHelpAction.disabled=game.screen==="helpSelect"&&!game.helpUnlocked}
     if(mobileShop){
       mobileShop.hidden=game.screen!=="shop"||!touch;
       if(!mobileShop.hidden)renderMobileShop();
+    }
+    if(practiceControls){
+      practiceControls.hidden=game.screen!=="practiceSelect";
+      const startButton=practiceControls.querySelector('[data-practice-action="start"]');
+      if(startButton)startButton.textContent=`TRY STAGE ${String(game.practiceStage+1).padStart(2,"0")}`;
     }
     const commands=touchControls.querySelectorAll(".touch-command");
     const choices=game.submenu==="act"?[["LISTEN","listen"],["GROUND","ground"],["BOUNDARY","boundary"],["BACK","back"]]:game.submenu==="target"?[0,1,2].map(index=>{const enemy=game.enemies[index];return[enemy?`${index+1} ${enemyNames[enemy.type]||enemy.type.toUpperCase()}`:`TARGET ${index+1}`,`target${index}`]}).concat([["BACK","back"]]):[["ATTACK","attack"],["ACT","act"],["ITEM","item"],["MERCY","mercy"]];
@@ -2070,12 +2094,12 @@ body.touch-layout .shell{margin:0 auto}
     }
     if(game.screen==="practiceSelect"){
       if(pos.y>=390&&pos.y<=432){
-        if(pos.x>=104&&pos.x<=284)game.practiceStage=(game.practiceStage+stageNames.length-1)%stageNames.length;
-        else if(pos.x>=676&&pos.x<=856)game.practiceStage=(game.practiceStage+1)%stageNames.length;
+        if(pos.x>=104&&pos.x<=284)movePracticeStage(-1);
+        else if(pos.x>=676&&pos.x<=856)movePracticeStage(1);
         else if(pos.x>=340&&pos.x<=620)startPractice();
         return;
       }
-      if(pos.y>=456&&pos.y<=498&&pos.x>=374&&pos.x<=586){game.practiceMode=false;game.screen="title";return}
+      if(pos.y>=456&&pos.y<=498&&pos.x>=374&&pos.x<=586){closePracticeSelector();return}
       return;
     }
     if(game.screen==="practiceResult"||game.screen==="practiceOver"){leavePractice();return}
@@ -2148,10 +2172,10 @@ body.touch-layout .shell{margin:0 auto}
     if(game.screen==="helpOver"&&(k==="enter"||k===" ")){startHelpFight();return}
     if(game.screen==="helpOver"&&k==="escape"){leaveHelpFight();return}
     if(game.screen==="practiceSelect"){
-      if(k==="arrowleft"||k==="a"){game.practiceStage=(game.practiceStage+stageNames.length-1)%stageNames.length;return}
-      if(k==="arrowright"||k==="d"){game.practiceStage=(game.practiceStage+1)%stageNames.length;return}
+      if(k==="arrowleft"||k==="a"){movePracticeStage(-1);return}
+      if(k==="arrowright"||k==="d"){movePracticeStage(1);return}
       if(k==="enter"||k===" "){startPractice();return}
-      if(k==="escape"){game.practiceMode=false;game.screen="title";return}
+      if(k==="escape"){closePracticeSelector();return}
       return;
     }
     if((game.screen==="practiceResult"||game.screen==="practiceOver")&&(k==="enter"||k===" "||k==="escape")){leavePractice();return}
@@ -2217,6 +2241,15 @@ body.touch-layout .shell{margin:0 auto}
       if(game.helpUnlocked)startHelpFight();
       else notice("LOCKED // defeat the Stage 20 final boss first.",2);
     }
+  });
+  if(practiceControls)practiceControls.addEventListener("click",e=>{
+    const button=e.target.closest("[data-practice-action]");if(!button)return;
+    soundUnlock();
+    const action=button.dataset.practiceAction;
+    if(action==="previous")movePracticeStage(-1);
+    else if(action==="next")movePracticeStage(1);
+    else if(action==="start")startPractice();
+    else if(action==="back")closePracticeSelector();
   });
   if(touchControls){
     for(const control of touchControls.querySelectorAll("[data-key]")){
