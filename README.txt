@@ -11,7 +11,9 @@ This polish pass adds an animated layered title/void-eye presentation,
 color-coded enemy auras, clearer combat progress and stage banners, brighter
 but restrained impact feedback, and more cinematic result panels. Visual
 comfort settings include a saved Reduce Shake and Flashes option; it only
-changes presentation, never attack timing or gameplay.
+changes presentation, never attack timing or gameplay. The Settings panel also
+adds a persistent master-volume slider for the original synthesized score and
+combat cues.
 
 An original, self-contained, void-themed boss-fight campaign. No game engine,
 external assets, install, network connection, or server is required.
@@ -30,8 +32,9 @@ control guidance. Use Settings to choose a virtual joystick or the larger
 arrow pad for touch movement; that choice is saved in the browser. Use the
 visible control-mode button at the top of the game to switch between touch and
 keyboard controls, including on hybrid devices; this choice is also remembered.
-Open Settings to enable Reduce Shake and Flashes, which is remembered on this
-device and also defaults on when the operating system requests reduced motion.
+Open Settings to choose joystick or arrow movement, adjust the saved master
+volume, or enable Reduce Shake and Flashes. The visual-comfort setting defaults
+on when the operating system requests reduced motion.
 The layout responds to narrow screens, and touch controls appear whenever touch
 mode is selected.
 
@@ -117,7 +120,7 @@ P / Escape          Pause / resume; Escape backs out of Act choices first
 Mouse/touch         Start, select a command/shop item, or attack in the arena
 Enter / Space       Continue story, start the next battle, or confirm an ending
 M                   Mute / unmute synthesized music and sound cues
-Settings            Toggle reduced shake/flashes and choose joystick / arrows
+Settings            Adjust volume, reduce shake/flashes, choose joystick/arrows
 
 In touch mode, drag the virtual joystick to move or pick the larger arrow pad
 in Settings. Hold DASH while moving to dodge, and tap the Attack, Act, Item, or

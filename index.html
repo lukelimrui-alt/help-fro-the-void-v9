@@ -18,12 +18,14 @@ body{display:grid;place-items:center;overflow:hidden;background:radial-gradient(
 .mode-toggle{min-height:32px;padding:4px 9px;border:1px solid rgba(187,157,255,.32);border-radius:6px;background:rgba(31,25,54,.88);color:#e4daf5;font:9px "DM Mono",monospace;letter-spacing:0;text-transform:uppercase;touch-action:manipulation;transition:background .18s,border-color .18s,transform .18s}
 .mode-toggle:hover{border-color:#b99bff;background:rgba(108,81,158,.45);transform:translateY(-1px)}
 .mode-toggle:focus-visible,.settings-panel input:focus-visible{outline:2px solid #d5c2ff;outline-offset:2px}
-.settings-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 6px 9px;padding:9px 12px;border:1px solid rgba(187,157,255,.24);border-radius:8px;background:rgba(16,14,34,.94);color:#cfc6df;font:11px "DM Mono",monospace}
+.settings-panel{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 6px 9px;padding:9px 12px;border:1px solid rgba(187,157,255,.24);border-radius:8px;background:rgba(16,14,34,.94);color:#cfc6df;font:11px "DM Mono",monospace}
 .settings-panel[hidden]{display:none}
 .settings-options{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0;padding:0;border:0}
 .settings-options legend{margin-bottom:6px;color:#a99bbb;font-size:9px;text-transform:uppercase}
 .settings-options label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
 .settings-options input{accent-color:#b99bff}
+.settings-options input[type="range"]{width:clamp(110px,16vw,180px);accent-color:#b99bff}
+.settings-options output{min-width:36px;color:#d9c9f3;font:10px "DM Mono",monospace}
 .settings-note{margin:0;color:#9188a5;font:10px "Space Grotesk",system-ui,sans-serif}
 .settings-divider{width:1px;align-self:stretch;background:rgba(187,157,255,.18)}
 .settings-options input[type="checkbox"]{width:16px;height:16px}
@@ -122,6 +124,12 @@ body.touch-layout .shell{margin:0 auto}
       <label><input id="reducedMotionToggle" type="checkbox"> Reduce shake and flashes</label>
     </fieldset>
     <p class="settings-note">Control and comfort choices are saved on this device.</p>
+    <fieldset class="settings-options">
+      <legend>Audio mix</legend>
+      <label for="audioVolume">Master volume</label>
+      <input id="audioVolume" type="range" min="0" max="100" step="5" aria-label="Master volume">
+      <output id="audioVolumeValue" for="audioVolume" aria-live="polite">65%</output>
+    </fieldset>
   </section>
   <section class="stage" aria-label="Game screen">
     <canvas id="game" width="960" height="600" tabindex="0" aria-label="The Void game canvas"></canvas>
@@ -190,6 +198,8 @@ body.touch-layout .shell{margin:0 auto}
   const settingsToggle = document.getElementById("settingsToggle");
   const touchSettings = document.getElementById("touchSettings");
   const reducedMotionToggle = document.getElementById("reducedMotionToggle");
+  const audioVolume = document.getElementById("audioVolume");
+  const audioVolumeValue = document.getElementById("audioVolumeValue");
   const touchPad = document.getElementById("touchPad");
   const virtualJoystick = document.getElementById("virtualJoystick");
   const joystickTrack = document.getElementById("joystickTrack");
@@ -211,6 +221,9 @@ body.touch-layout .shell{margin:0 auto}
   const initialTouchControlStyle=savedTouchControlStyle==="arrows"||savedTouchControlStyle==="joystick"?savedTouchControlStyle:"joystick";
   const savedReducedMotion=localStorage.getItem("void-reduced-motion");
   const initialReducedMotion=savedReducedMotion==="1"||savedReducedMotion===null&&typeof window.matchMedia==="function"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const savedAudioVolume=localStorage.getItem("void-audio-volume");
+  const storedAudioVolume=savedAudioVolume===null?NaN:Number(savedAudioVolume);
+  const initialAudioVolume=Number.isFinite(storedAudioVolume)&&storedAudioVolume>=0&&storedAudioVolume<=100?storedAudioVolume:65;
   const stageNames=["ECHO SHALLOWS","FRACTURE GARDEN","HEART OF THE VOID","GLASS CURRENT","MOURNING REACH","THE DROWNED ARCHIVE","WOUND CHOIR","STARLESS MARKET","BLUE EMBER","LAST SHORE","QUIET MERIDIAN","ASHEN MIRROR","CANTILEVER DEEP","ORBITAL VAULT","RIVEN ORCHARD","DUSK ARRAY","ECHO FOUNDRY","CROWN OF GLASS","UNMADE SHORE","MERIDIAN ZERO"];
   const stagePalettes=[
     {center:"#21183b",mid:"#100d22",edge:"#090817",grid:"rgba(178,150,255,.035)",accent:"#b59aff"},
@@ -263,7 +276,7 @@ body.touch-layout .shell{margin:0 auto}
     return medalCatalog.filter(medal=>stored.includes(medal.id)).map(medal=>medal.id);
   }
   const game = {
-    screen:"title", level:0, phase:0, practiceStage:0, practiceMode:false, helpMode:false, helpUnlocked:localStorage.getItem("void-help-unlocked")==="1", helpSnapshot:null, helpPhase:0, helpPatternBag:[], helpPatternLast:"", helpCurrentMode:"", helpCutscene:0, stagePatternFired:false, controlMode:initialControlMode, touchControlStyle:initialTouchControlStyle, reducedMotion:initialReducedMotion, elapsed:0, phaseTime:0, spawnTime:0, shake:0,
+    screen:"title", level:0, phase:0, practiceStage:0, practiceMode:false, helpMode:false, helpUnlocked:localStorage.getItem("void-help-unlocked")==="1", helpSnapshot:null, helpPhase:0, helpPatternBag:[], helpPatternLast:"", helpCurrentMode:"", helpCutscene:0, stagePatternFired:false, controlMode:initialControlMode, touchControlStyle:initialTouchControlStyle, reducedMotion:initialReducedMotion, audioVolume:initialAudioVolume, elapsed:0, phaseTime:0, spawnTime:0, shake:0,
     turn:"player", turnMode:"command", turnNo:0, turnTimer:0, warningTimer:0,
     lockX:W*.5, lockY:arena.y+arena.h-48, turnOpening:true,
     flash:0, score:0, best:Number(localStorage.getItem("void-best") || 0),
@@ -296,6 +309,8 @@ body.touch-layout .shell{margin:0 auto}
       for(const option of touchSettings.querySelectorAll('input[name="touchControlStyle"]'))option.checked=option.value===game.touchControlStyle;
     }
     if(reducedMotionToggle)reducedMotionToggle.checked=game.reducedMotion;
+    if(audioVolume)audioVolume.value=String(game.audioVolume);
+    if(audioVolumeValue)audioVolumeValue.value=`${game.audioVolume}%`;
     if(controlHints)controlHints.textContent=touch?`${game.touchControlStyle==="joystick"?"JOYSTICK":"LARGE ARROWS"} MOVE // HOLD DASH // TAP ATTACK, ACT, ITEM, MERCY`:"WASD MOVE // Z ATTACK // X DASH // TAB TARGET // 1–4 COMMANDS // 1–9,0,Q,E SHOP // M MUTE // P PAUSE";
   }
   function setControlMode(mode){
@@ -315,6 +330,15 @@ body.touch-layout .shell{margin:0 auto}
     if(game.reducedMotion){game.shake=0;game.flash=0}
     localStorage.setItem("void-reduced-motion",game.reducedMotion?"1":"0");
     if(reducedMotionToggle)reducedMotionToggle.checked=game.reducedMotion;
+  }
+  function setAudioVolume(value){
+    const volume=Number(value);
+    if(!Number.isFinite(volume))return;
+    game.audioVolume=clamp(Math.round(volume/5)*5,0,100);
+    localStorage.setItem("void-audio-volume",String(game.audioVolume));
+    if(game.audio)game.audio.master.gain.setTargetAtTime(game.audioVolume*.0024,game.audio.ctx.currentTime,.025);
+    if(audioVolume)audioVolume.value=String(game.audioVolume);
+    if(audioVolumeValue)audioVolumeValue.value=`${game.audioVolume}%`;
   }
   for(let i=0;i<115;i++) game.stars.push({x:rand(0,W),y:rand(0,H),r:rand(.4,1.8),tw:rand(0,7),spd:rand(.15,.8)});
   const musicProfiles={
@@ -347,7 +371,7 @@ body.touch-layout .shell{margin:0 auto}
     if(game.audio){if(game.audio.ctx.state==="suspended")game.audio.ctx.resume();return}
     try {
       const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-      const ac=new AC(),master=ac.createGain();master.gain.value=.24;master.connect(ac.destination);
+      const ac=new AC(),master=ac.createGain();master.gain.value=game.audioVolume*.0024;master.connect(ac.destination);
       const a={ctx:ac,master,step:0,next:ac.currentTime+.05,profile:""};
       function tick(){
         if(game.muted){a.next=ac.currentTime+.12;setTimeout(tick,120);return}
@@ -2281,6 +2305,7 @@ body.touch-layout .shell{margin:0 auto}
     option.addEventListener("change",()=>{if(option.checked)setTouchControlStyle(option.value)});
   }
   if(reducedMotionToggle)reducedMotionToggle.addEventListener("change",()=>setReducedMotion(reducedMotionToggle.checked));
+  if(audioVolume)audioVolume.addEventListener("input",()=>setAudioVolume(audioVolume.value));
   if(controlModeToggle)controlModeToggle.addEventListener("click",()=>setControlMode(game.controlMode==="touch"?"keyboard":"touch"));
   if(mobileShopBegin)mobileShopBegin.addEventListener("click",()=>{soundUnlock();startBattle()});
   if(mobileMenuAction)mobileMenuAction.addEventListener("click",()=>{
