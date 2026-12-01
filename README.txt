@@ -1,14 +1,17 @@
 The Void
 =================
 
-V9 RELEASE
-----------
-V9 preserves V8's 20-fight campaign, 19 stage-specific signature attacks,
-all-stage practice selector, and 71-pattern Unmooring. It renames the game
-The Void and adds an unlockable five-phase postgame fight, the five-eyed star
-and its older brother, plus 65 original attacks exclusive to that fight.
-Warnings and safe lanes remain readable; crimson damage effects are stylized
-glitch marks, not graphic gore.
+V10 POLISH RELEASE
+------------------
+V10 preserves V9's 20-fight campaign, 19 stage-specific signature attacks,
+all-stage practice selector, renamed title The Void, and 71-pattern Unmooring.
+It retains the unlockable five-phase postgame fight, the five-eyed star and
+its older brother, plus 65 original attacks exclusive to that fight.
+This polish pass adds an animated layered title/void-eye presentation,
+color-coded enemy auras, clearer combat progress and stage banners, brighter
+but restrained impact feedback, and more cinematic result panels. Visual
+comfort settings include a saved Reduce Shake and Flashes option; it only
+changes presentation, never attack timing or gameplay.
 
 An original, self-contained, void-themed boss-fight campaign. No game engine,
 external assets, install, network connection, or server is required.
@@ -27,11 +30,14 @@ control guidance. Use Settings to choose a virtual joystick or the larger
 arrow pad for touch movement; that choice is saved in the browser. Use the
 visible control-mode button at the top of the game to switch between touch and
 keyboard controls, including on hybrid devices; this choice is also remembered.
+Open Settings to enable Reduce Shake and Flashes, which is remembered on this
+device and also defaults on when the operating system requests reduced motion.
 The layout responds to narrow screens, and touch controls appear whenever touch
 mode is selected.
 
 Practice mode lets you preview and enter any of the 20 fights, including future
-stages and the final boss. Use the large PREVIOUS / NEXT buttons in the
+stages and the final boss. The selector shows the 20-stage route and each
+stage's signature pattern. Use the large PREVIOUS / NEXT buttons in the
 selector or the left/right arrows (A/D) to preview a stage; the center TRY
 STAGE button shows the selected stage and starts it. Escape or BACK TO TITLE
 returns to the title. The buttons are available on desktop and touch screens
@@ -111,6 +117,7 @@ P / Escape          Pause / resume; Escape backs out of Act choices first
 Mouse/touch         Start, select a command/shop item, or attack in the arena
 Enter / Space       Continue story, start the next battle, or confirm an ending
 M                   Mute / unmute synthesized music and sound cues
+Settings            Toggle reduced shake/flashes and choose joystick / arrows
 
 In touch mode, drag the virtual joystick to move or pick the larger arrow pad
 in Settings. Hold DASH while moving to dodge, and tap the Attack, Act, Item, or
@@ -220,10 +227,10 @@ FILES
 -----
 index.html           Complete game source and playable build
 README.txt           This guide
-help-fro-the-void-v9.zip Offline source bundle with the HTML game and this guide
+help-fro-the-void-v10.zip Offline source bundle with the HTML game and this guide
 
 On defeat, the game shows a clear game-over screen with a replay option.
-V9 public site: https://lukelimrui-alt.github.io/help-fro-the-void-v9/
+V10 public site: https://lukelimrui-alt.github.io/help-fro-the-void-v9/
 
 WINDOWS EXECUTABLE
 ------------------
